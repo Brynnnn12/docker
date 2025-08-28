@@ -1,0 +1,54 @@
+version: '3.8'
+
+name: backend-todo-app
+
+services:
+  mongo:
+    image: mongo:6
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - backend-todo-app
+
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis-server
+    ports:
+      - "6379:6379"
+    networks:
+      - backend-todo-app
+
+
+  backend:
+    build:
+      context: ./backend-pro
+      dockerfile: Dockerfile
+    env_file:
+      - ./backend-pro/.env
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./backend-pro:/app
+      - /app/node_modules
+    networks:
+      - backend-todo-app
+    ports:
+      - "8000:8000"
+
+    depends_on:
+      - mongo
+      - redis
+    command: npm run dev
+
+volumes:
+  mongo_data:
+
+networks:
+  backend-todo-app:
+    driver: bridge
+
